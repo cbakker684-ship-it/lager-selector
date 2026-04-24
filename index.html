@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" />
+  <title>Lager Selector</title>
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    :root{
+      --bg:#f1f5f9; --dark:#020617; --card:#ffffff; --muted:#64748b;
+      --line:#e2e8f0; --blue:#2563eb; --red:#dc2626; --amber:#92400e;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:#020617}
+    .app{max-width:520px;margin:0 auto;min-height:100vh;padding:12px}
+    .shell{background:#fff;border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 18px 45px rgba(15,23,42,.18)}
+    header{background:var(--dark);color:#fff;padding:20px}
+    .brand{font-size:11px;font-weight:900;letter-spacing:.28em;color:#93c5fd}
+    h1{font-size:32px;line-height:1;margin:8px 0 0;font-weight:900}
+    input{width:100%;margin-top:18px;border:0;border-radius:16px;padding:14px 16px;font-size:14px;font-weight:800;outline:none}
+    .content{padding:16px}
+    .label{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+    button{border:0;border-radius:14px;padding:11px 8px;font-size:12px;font-weight:900;background:#fff;color:#0f172a;box-shadow:inset 0 0 0 1px var(--line)}
+    button.active{background:#020617;color:#fff;box-shadow:0 8px 16px rgba(15,23,42,.20)}
+    .msg{border-radius:16px;padding:12px;font-size:14px;font-weight:900;margin-bottom:12px}
+    .msg.red{background:#fef2f2;color:var(--red)}
+    .msg.amber{background:#fffbeb;color:var(--amber)}
+    .result{background:#020617;border-radius:26px;padding:4px;box-shadow:0 16px 30px rgba(15,23,42,.25)}
+    .result-inner{background:#fff;border-radius:22px;padding:16px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .caption{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.18em;color:#94a3b8}
+    .size{font-size:50px;line-height:.95;font-weight:900}
+    .house{background:var(--blue);color:#fff;border-radius:16px;padding:12px 14px;text-align:center;min-width:130px}
+    .house .small{font-size:10px;text-transform:uppercase;font-weight:900;color:#dbeafe}
+    .house .big{font-size:14px;font-weight:900;margin-top:4px}
+    .rows{display:grid;gap:8px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#f8fafc;border-radius:14px;padding:11px 12px}
+    .row span:first-child{font-size:11px;font-weight:900;text-transform:uppercase;color:#64748b}
+    .row span:last-child{text-align:right;font-size:14px;font-weight:900;color:#020617}
+    @media (min-width:700px){
+      .app{max-width:820px}
+      .grid{grid-template-columns:repeat(5,1fr)}
+      .content{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
+      .selectors{align-self:start}
+      .result-wrap{align-self:start}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="shell">
+      <header>
+        <div class="brand">NSK</div>
+        <h1>Lager Selector</h1>
+        <input id="search" placeholder="Zoek op alles: 60, SNN 513, H313, G 513..." autocomplete="off" />
+      </header>
+
+      <div class="content">
+        <div class="selectors">
+          <p class="label">Asmaat</p>
+          <div id="asGrid" class="grid"></div>
+
+          <p class="label">Lagerhuis</p>
+          <div id="houseGrid" class="grid"></div>
+        </div>
+
+        <div class="result-wrap">
+          <div id="message"></div>
+          <div id="result"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DATA = [
+  { asmaat: "40", lagerhuis: "SNN 509", lager: "22209 EAK/E4 C3", trekbus: "NSK H309", stelring: "SR85/3.5", afdichting: "G 509", eindkap: "509A" },
+  { asmaat: "50", lagerhuis: "SNN 511-609", lager: "22211 EAK/E4 C3", trekbus: "NSK H311", stelring: "SR100/9.5", afdichting: "G 511", eindkap: "511A" },
+  { asmaat: "60", lagerhuis: "SNN 513-611", lager: "22213 EAK/E4 C3", trekbus: "NSK H313", stelring: "SR120/10", afdichting: "G 513", eindkap: "513A" },
+  { asmaat: "70", lagerhuis: "SNN 516-613", lager: "22216 EAK/E4 C3", trekbus: "NSK H316", stelring: "SR140/12,5", afdichting: "G 516", eindkap: "516A" },
+  { asmaat: "80", lagerhuis: "SNN 518-615", lager: "22218 EAK/E4 C3", trekbus: "NSK H318", stelring: "SR160/12,5", afdichting: "G 518", eindkap: "518A" },
+  { asmaat: "90", lagerhuis: "SNN 520-617", lager: "22220 EAK/E4 C3", trekbus: "NSK H320", stelring: "SR180/12", afdichting: "G 520", eindkap: "520A" },
+  { asmaat: "100", lagerhuis: "SNN 522-619", lager: "22222 EAK/E4 C3", trekbus: "NSK H322", stelring: "SR200/13,5", afdichting: "G 522", eindkap: "522A" },
+  { asmaat: "110", lagerhuis: "SNN 524-620", lager: "22224 EAK/E4 C3", trekbus: "NSK H324", stelring: "SR215/14", afdichting: "G 524", eindkap: "524A" },
+  { asmaat: "125", lagerhuis: "SNN 528", lager: "22228 CCK/E4 C3", trekbus: "NSK H3128", stelring: "SR250/15", afdichting: "G 528", eindkap: "528A" }
+];
+
+let selected = DATA[0];
+const search = document.getElementById("search");
+const asGrid = document.getElementById("asGrid");
+const houseGrid = document.getElementById("houseGrid");
+const result = document.getElementById("result");
+const message = document.getElementById("message");
+
+function clean(v){ return String(v).toLowerCase().replaceAll("ø","").replaceAll(" ","").replaceAll(",","."); }
+function matches(item, q){
+  q = clean(q);
+  if(!q) return false;
+  return Object.values(item).some(v => clean(v).includes(q));
+}
+function find(q){ return DATA.filter(item => matches(item, q)); }
+
+function choose(item, text){
+  selected = item;
+  search.value = text;
+  render();
+}
+
+function button(text, active, onClick){
+  const b = document.createElement("button");
+  b.textContent = text;
+  if(active) b.className = "active";
+  b.onclick = onClick;
+  return b;
+}
+
+function row(label, value){
+  return `<div class="row"><span>${label}</span><span>${value}</span></div>`;
+}
+
+function render(){
+  const q = search.value;
+  const found = find(q);
+  const visible = selected || (found.length === 1 ? found[0] : null);
+
+  asGrid.innerHTML = "";
+  houseGrid.innerHTML = "";
+  DATA.forEach(item => {
+    asGrid.appendChild(button("Ø" + item.asmaat, visible && visible.asmaat === item.asmaat, () => choose(item, item.asmaat)));
+    houseGrid.appendChild(button(item.lagerhuis, visible && visible.lagerhuis === item.lagerhuis, () => choose(item, item.lagerhuis)));
+  });
+
+  message.innerHTML = "";
+  if(!visible && q && found.length === 0) message.innerHTML = `<div class="msg red">Geen lagerset gevonden.</div>`;
+  if(!visible && found.length > 1) message.innerHTML = `<div class="msg amber">Meerdere matches. Kies een asmaat of lagerhuis.</div>`;
+
+  if(visible){
+    result.innerHTML = `
+      <article class="result">
+        <div class="result-inner">
+          <div class="top">
+            <div>
+              <div class="caption">Geselecteerde lagerset</div>
+              <div class="size">Ø${visible.asmaat}</div>
+            </div>
+            <div class="house">
+              <div class="small">Lagerhuis</div>
+              <div class="big">${visible.lagerhuis}</div>
+            </div>
+          </div>
+          <div class="rows">
+            ${row("Lager", visible.lager)}
+            ${row("Trekbus", visible.trekbus)}
+            ${row("Stelring", visible.stelring)}
+            ${row("Afdichting", visible.afdichting)}
+            ${row("Eindkap", visible.eindkap)}
+          </div>
+        </div>
+      </article>`;
+  } else {
+    result.innerHTML = "";
+  }
+}
+search.addEventListener("input", () => {
+  const found = find(search.value);
+  selected = found.length === 1 ? found[0] : null;
+  render();
+});
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js"); }
+render();
+</script>
+</body>
+</html>
